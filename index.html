@@ -13,6 +13,14 @@ body,strong,h1,textarea{font-family:"Segoe UI",system-ui,sans-serif}body{backgro
 <main id="board">
 <form id="welcome"><svg width="148" height="108"><use href="#tree"/></svg><div id="tag">HỌ TRẦN</div><h1>Tạo người gốc</h1><p>Nhập tên người đầu tiên để bắt đầu cây gia phả. Dữ liệu chỉ lưu trên trình duyệt này.</p><label>Họ và tên<input id="first" required pattern=".*\S.*" placeholder="Ví dụ: Trần Văn An" maxlength="100"></label><label>Giới tính<select id="gender"><option>Nam</option><option>Nữ</option></select></label><button class="primary wide">Tạo cây gia phả</button></form>
 <div id="stage" hidden></div></main>
+<style>
+article .join{float:right;color:#175743;background:#e4f3ee;padding:4px 8px;font-size:12px;margin-top:5px}
+article.target{outline:4px solid #259467}
+article.origin{outline:3px solid #bc8146}
+#linkBar{position:fixed;top:82px;z-index:8;left:50%;transform:translateX(-50%);width:max-content;max-width:96vw;background:white;padding:10px 16px;border-radius:16px;box-shadow:0 4px 24px #153e3240;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#candidates{width:auto;max-width:100%;margin:0;flex:1;min-width:150px}
+</style>
+<div hidden id="linkBar"><b id="linkText"></b><select id="candidates" aria-label="Chọn người để nối"></select><button id="cancelLink">Hủy</button></div>
 <nav id="zoom" hidden><button id="minus">−</button><button id="home" title="Về người gốc">100%</button><button id="more">+</button></nav>
 <footer><button id="exportData">Xuất JSON</button><button id="importData">Nhập JSON</button><input type="file" id="jsonFile" accept=".json" hidden><span id="stats">0 thành viên</span><span id="hint">Dấu + phía trên thêm bố mẹ, bên phải thêm vợ chồng, phía dưới thêm con</span><span id="note" class="end">Lưu trên trình duyệt</span></footer>
 <dialog id="box"><form id="details"><button type="button" style="float:right" onclick="box.close()">✕</button><h1 id="heading"></h1>
@@ -92,7 +100,7 @@ jsonFile.onchange=async()=>{
  a.forEach((p,i)=>{
  if(!p||typeof p.n!=='string'||!p.n.trim()||!Number.isInteger(p.l)||!['Nam','Nữ'].includes(p.s)||Object.values(p).some(v=>v!=null&&!['string','number'].includes(typeof v))||(p.photo&&!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.photo)))throw Error()
  if(i===0){if(p.l!==0||p.k||p.a!=null)throw Error();return}
- if(!['pair','child','up'].includes(p.k)||!Number.isInteger(p.a)||p.a<0||p.a>=i||p.l!==a[p.a].l+({up:-1,child:1,pair:0})[p.k]||p.o!=null&&(p.k!=='child'||!Number.isInteger(p.o)||p.o<0||p.o>=i))throw Error()
+ if(!['pair','child','up'].includes(p.k)||!Number.isInteger(p.a)||p.a<0||p.a>=i||p.l!==a[p.a].l+({up:-1,child:1,pair:0})[p.k]||p.o!=null&&(p.k!=='child'||!Number.isInteger(p.o)||p.o<0||p.o>=a.length||!((a[p.o]?.k==='pair'&&a[p.o].a===p.a)||(a[p.a].k==='pair'&&a[p.a].a===p.o))))throw Error()
  })
  if(!sample&&(!data.length||confirm('Thay cây hiện tại bằng bản sao gồm '+a.length+' người?')))commit(a,0)
  }catch{alert('Không đọc được bản sao gia phả.')}
@@ -126,7 +134,138 @@ next[j]={...(edit?data[idx]:{a:idx,k:kind,l:data[idx].l+({up:-1,child:1,pair:0})
 box.close();commit(next,j)
 }
 function centerOn(i){focusId=i;let [x,y]=positions[i];board.scrollTo((x+107)*scale-board.clientWidth/2,(y+62)*scale-board.clientHeight/2)}
+function familyLayout(a,visible){
+ // A household occupies a contiguous run, regardless of insertion order.
+ const owner=i=>a[i].k==='pair'?a[i].a:i
+ const groups=new Map(),up=new Map(), edges=[]
+ for(const i of visible){
+  let p=a[i],k=owner(i)
+  if(!groups.has(k))groups.set(k,{ids:[k],edges:[]})
+  if(i!==k)groups.get(k).ids.push(i)
+  if(p.k==='up'){
+   if(!up.has(p.a))up.set(p.a,[])
+   up.get(p.a).push(i)
+  }
+ }
+ const byId=new Map()
+ for(const g of groups.values()){
+  if(g.ids.length>2)g.ids.unshift(g.ids.splice(1,1)[0])
+  g.ids.forEach(i=>byId.set(i,g))
+ }
+ function connect(parent,child,other){
+  let u=byId.get(parent),v=byId.get(child)
+  if(!u||!v)return
+  let e={parent,child,other,u,v}
+  u.edges.push(e);v.edges.push(e);edges.push(e)
+ }
+ for(const i of visible){
+  const p=a[i]
+  if(p.k==='child')connect(visible.has(p.a)?p.a:p.o,i,visible.has(p.a)&&visible.has(p.o)?p.o:null)
+  if(p.k==='up')connect(i,p.a,null)
+ }
+ const placed=new Set(), x=new Map()
+ // Pack each side of a generation separately, reserving room for descendants.
+ function build(g){
+  placed.add(g)
+  let offsets=new Map(g.ids.map((id,j)=>[id,j*262]))
+  let lo=-107,hi=(g.ids.length-1)*262+107,sub=[]
+  for(let down of [false,true]){
+   let items=[]
+   for(const e of g.edges){
+    if((e.u===g)!==down)continue
+    let next=down?e.v:e.u
+    if(placed.has(next))continue
+    let node=build(next),pin=node.offsets.get(down?e.child:e.parent)
+    items.push({node,pin,target:offsets.get(down?e.parent:e.child),close:!down})
+   }
+   items.sort((a,b)=>a.target-b.target)
+   let end=-Infinity
+   for(let t of items){
+    t.dx=Math.max(t.target-t.pin,end+(t.close?48:106)-t.node.lo)
+    end=t.dx+t.node.hi
+   }
+   if(items.length){
+    let last=items.at(-1),shift=(last.dx+last.pin-last.target)/2
+    for(let t of items){
+     t.dx-=shift;sub.push(t)
+     lo=Math.min(lo,t.dx+t.node.lo);hi=Math.max(hi,t.dx+t.node.hi)
+    }
+   }
+  }
+  return {offsets,lo,hi,sub}
+ }
+ function place(n,base){
+  for(let [id,offset] of n.offsets)x.set(id,base+offset)
+  for(let t of n.sub)place(t.node,base+t.dx)
+ }
+ let tree=build(byId.get(0))
+ place(tree,0)
+ return {x,edges,up,groups,lo:tree.lo,hi:tree.hi}
+}
+function drawLinks(layout){
+ function path(d,color='#548776'){
+  lines.insertAdjacentHTML('beforeend','<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linejoin="round"/>')
+ }
+ const cx=i=>positions[i][0]+107,top=i=>positions[i][1]
+ for(const g of layout.groups.values()){
+  const ids=g.ids
+  for(let j=1;j<ids.length;j++){
+   let l=cx(ids[j-1]),r=cx(ids[j]),y=top(ids[j])+62
+   path('M'+(l+107)+' '+y+'H'+(r-107),'#bb814d')
+  }
+ }
+ const buses=new Map()
+ for(const {parent,child,other} of layout.edges){
+  let parents=layout.up.get(child)||[parent]
+  if(other!=null)parents=[parent,other]
+  const key=parents.slice().sort((a,b)=>a-b).join(',')
+  if(!buses.has(key))buses.set(key,{parents,kids:new Set()})
+  buses.get(key).kids.add(child)
+ }
+ for(const {parents,kids} of buses.values()){
+  const y=top(parents[0]),joint=y+163,h=y+196
+  const xs=parents.map(cx),mid=(Math.min(...xs)+Math.max(...xs))/2
+  if(xs.length>1){
+   for(let x of xs)path('M'+x+' '+(y+124)+'V'+joint)
+   path('M'+Math.min(...xs)+' '+joint+'H'+Math.max(...xs))
+  }
+  path('M'+mid+' '+(xs.length>1?joint:y+124)+'V'+h)
+  let targets=[mid,...Array.from(kids,cx)]
+  path('M'+Math.min(...targets)+' '+h+'H'+Math.max(...targets))
+  for(let i of kids)path('M'+cx(i)+' '+h+'V'+top(i))
+ }
+}
+let source=null,choices=new Map()
+function stopLink(){
+ source=null;linkBar.hidden=true
+ for(const el of stage.querySelectorAll('article'))el.classList.remove('target','origin')
+}
+function beginLink(i){
+ stopLink();source=i;linkBar.hidden=false
+ linkText.textContent='Nối '+data[i].n+' với'
+ candidates.replaceChildren(new Option('Chọn thẻ viền xanh…',''))
+ for(let j of choices.get(i).keys())candidates.add(new Option(data[j].n+(data[j].b?' · '+data[j].b:''),j))
+ for(const el of stage.querySelectorAll('article')){
+  let j=+el.dataset.person
+  if(choices.get(i).has(j))el.classList.add('target')
+  if(j===i)el.classList.add('origin')
+ }
+}
+function finishLink(j){
+ const i=source,child=choices.get(i).get(j)
+ if(child==null){if(i===j)stopLink();return}
+ let parent=child===j?i:j
+ if(!confirm('Nối '+data[child].n+' với '+data[parent].n+' là '+(data[parent].s==='Nữ'?'mẹ':'bố')+'?'))return
+ const next=data.slice()
+ next[child]={...data[child],o:parent}
+ stopLink();commit(next,child)
+}
+candidates.onchange=()=>{if(candidates.value!=='')finishLink(+candidates.value);candidates.value=''}
+cancelLink.onclick=stopLink
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&source!=null)stopLink()})
 function draw(id=0){
+stopLink()
+
 positions=[]
 const visible=branch(data)
 importData.disabled=sample;exportData.disabled=!data.length
@@ -134,21 +273,25 @@ let levels=[...new Set(data.filter((p,i)=>visible.has(i)).map(p=>p.l))].sort((a,
 stats.textContent=visible.size+'/'+data.length+' người · '+levels.length+' thế hệ'
 undo.hidden=!historyStack.length;welcome.hidden=!!data.length;stage.hidden=zoom.hidden=!data.length
 if(!data.length)return
-let rows=levels.map(l=>data.map((p,i)=>visible.has(i)&&p.l===l?i:-1).filter(i=>i>=0)),width=Math.max(...rows.map(r=>r.length))*310+board.clientWidth/scale,height=levels.length*262+board.clientHeight/scale
+const layout=familyLayout(data,visible),pad=board.clientWidth/scale/2
+let width=layout.hi-layout.lo+2*pad,height=levels.length*262+board.clientHeight/scale
 stage.style.cssText='width:'+width+'px;height:'+height+'px;zoom:'+scale
 stage.innerHTML='<svg id="lines" width="'+width+'" height="'+height+'"></svg>'
-rows.forEach((row,t)=>row.forEach((i,j)=>positions[i]=[width/2+(j-(row.length-1)/2)*310-107,board.clientHeight/scale/2+69+t*262]))
-function link(a,b,pair,offset){
-let [x,y]=positions[a],[u,v]=positions[b];x+=107;u+=107
-let path
-if(pair){let h=y-34-offset*8;path='M'+x+' '+y+' Q'+x+' '+h+' '+(x+25)+' '+h+' H'+(u-25)+' Q'+u+' '+h+' '+u+' '+v}
-else{if(y>v){[y,v]=[v,y];[x,u]=[u,x]}let h=y+166+offset*7;path='M'+x+' '+(y+124)+' V'+h+' H'+u+' V'+v}
-lines.insertAdjacentHTML('beforeend','<path fill="none" stroke="'+(pair?'#bb814d':'#759789')+'" stroke-width="2" '+(pair?'stroke-dasharray="6 4"':'')+' d="'+path+'"/>')
+choices=new Map()
+for(const [i,x] of layout.x){
+ positions[i]=[pad+x-layout.lo-107,board.clientHeight/scale/2+levels.indexOf(data[i].l)*262]
+ choices.set(i,new Map())
 }
+for(const i of visible){
+ let p=data[i]
+ if(p.k==='child'&&p.o==null&&!layout.up.has(i))for(let j of partners(p.a))if(visible.has(j)){
+  choices.get(i).set(j,i);choices.get(j).set(i,i)
+ }
+}
+drawLinks(layout)
 data.forEach((p,i)=>{
 if(!visible.has(i))return
 let [x,y]=positions[i],el=document.createElement('article')
-if(i){if(visible.has(p.a))link(p.a,i,p.k==='pair',i%5);if(p.o!=null&&visible.has(p.o))link(p.o,i,false,i%5)}
 el.style.cssText='left:'+x+'px;top:'+y+'px';if(p.s==='Nữ')el.className='f'
 let info=i?p.r+' của '+data[p.a].n+(p.o!=null?' & '+data[p.o].n:'')+(p.w?' · '+p.w:''):'Người gốc'
 el.innerHTML='<small></small><b></b><small></small>';el.children[0].textContent=p.s+(p.b?' · '+p.b:'')+(p.d?' – '+p.d:'');el.children[1].textContent=p.n;el.lastChild.textContent=info;el.lastChild.style.cssText='display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';el.title=p.n+' — '+info;el.onclick=()=>showPerson(i)
@@ -156,6 +299,14 @@ let pic=document.createElement('button'),bio=document.createElement('button')
 pic.className='pic';picture(pic,p);pic.onclick=e=>{e.stopPropagation();showPerson(i);photoFile.click()}
 bio.className='bio';bio.textContent=p.bio?'Xem tiểu sử':'+ Tiểu sử';bio.onclick=e=>{e.stopPropagation();showPerson(i,true)}
 el.prepend(pic);el.append(bio)
+el.dataset.person=i
+if(choices.get(i).size){
+ const join=document.createElement('button')
+ join.className='join';join.textContent='Nối';join.title='Nối con với bố hoặc mẹ đã có trên cây'
+ join.onclick=e=>{e.stopPropagation();beginLink(i)}
+ el.append(join)
+}
+el.addEventListener('click',e=>{if(source!=null){e.stopImmediatePropagation();finishLink(i)}},true)
 for(let [k,c,t] of [['up','top','Thêm bố mẹ'],['pair','right','Thêm vợ hoặc chồng'],['child','bottom','Thêm con']]){
 let btn=document.createElement('button');btn.className='plus '+c;btn.title=t;btn.setAttribute('aria-label',t);btn.textContent='+';btn.onclick=e=>{e.stopPropagation();openForm(i,k)};el.append(btn)}
 stage.append(el)})
@@ -174,4 +325,3 @@ home.onclick=()=>{scale=1;draw()}
 board.onmousedown=e=>{if(e.target.closest('article,form'))return;let x=e.clientX,y=e.clientY,a=board.scrollLeft,b=board.scrollTop;window.onmousemove=m=>board.scrollTo(a+x-m.clientX,b+y-m.clientY);window.onmouseup=()=>window.onmousemove=null}
 draw()
 </script></html>
-
