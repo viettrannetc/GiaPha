@@ -9,7 +9,7 @@
 body,strong,h1,textarea{font-family:"Segoe UI",system-ui,sans-serif}body{background:#f4f6ef}header{background:#103f35;color:white;padding:0 3%}header svg{filter:brightness(0) invert(1)}header button{color:#154939;padding:9px}strong{font-size:21px}h1{line-height:1.35}#welcome,dialog,article{background:white;box-shadow:0 8px 26px #153f3214}article{text-align:left;padding:14px 12px}article b{font-size:15px;margin:4px 0;line-height:22px}article:hover{box-shadow:0 5px 22px #174c382b}article small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pic{float:left;width:44px;height:44px;border-radius:50%;background:#e0f1e9 center/cover;color:#175340;margin-right:8px;padding:0}.bio{color:#21604f;border:0;background:#edf6f1;font-size:12px;padding:4px 10px;margin-top:5px}#profile{margin:0 0 0 auto;height:100dvh;max-height:100dvh;width:min(390px,100%);max-width:100%;border-radius:18px 0 0 18px;padding:24px;overflow:auto;overflow-wrap:anywhere}#profile .pic{width:76px;height:76px;float:none}#profile button{margin:3px;padding:9px}textarea{width:100%;font-size:16px;padding:12px;border:1px solid #ccdcd4;border-radius:10px;margin-top:8px}#family button{display:block;text-align:left;width:100%}#hint{display:none}footer{gap:6px;padding:0 2%}footer button{padding:7px;font-size:12px}#stats,#note{font-size:12px}
 @media(max-width:660px){header svg{display:none}strong{font-size:16px}header button{font-size:11px;padding:7px}footer{height:84px;flex-wrap:wrap;align-content:center}main{height:calc(100dvh - 152px)}nav{bottom:94px}#note{width:100%;text-align:center}#stats{font-size:11px}}
 </style>
-<dialog id="profile"><button style="float:right" id="dismiss">Đóng ×</button><button class="pic" id="portrait">+ Ảnh</button><input hidden type="file" id="photoFile" accept="image/*"><button id="removePhoto">Xóa ảnh</button><h2 id="fullName"></h2><p id="facts"></p><button id="modify">Sửa thông tin</button><label>Tiểu sử<textarea id="story" rows="6" placeholder="Quê quán, nghề nghiệp, kỷ niệm…"></textarea></label><button class="primary" id="keep">Lưu tiểu sử</button><h3>Người thân</h3><div id="family"></div></dialog><style>
+<dialog id="profile"><button style="float:right" id="dismiss">Đóng ×</button><button class="pic" id="portrait">+ Ảnh</button><input hidden type="file" id="photoFile" accept="image/*"><button id="removePhoto">Xóa ảnh</button><h2 id="fullName"></h2><p id="facts"></p><button id="modify">Sửa thông tin</button><button id="profileLink" hidden>Nối người thân</button><label>Tiểu sử<textarea id="story" rows="6" placeholder="Quê quán, nghề nghiệp, kỷ niệm…"></textarea></label><button class="primary" id="keep">Lưu tiểu sử</button><h3>Người thân</h3><div id="family"></div></dialog><style>
 #gate,#warning{position:fixed;inset:0;background:#f4f6ef;display:grid;place-items:center;z-index:20}
 #warning{background:#183b3370}
 .notice{padding:30px;width:min(92vw,460px);background:white;box-shadow:0 12px 38px #2344;border-radius:22px;text-align:center}
@@ -19,8 +19,60 @@ body,strong,h1,textarea{font-family:"Segoe UI",system-ui,sans-serif}body{backgro
 @media(max-width:500px){header{padding:0 6px;gap:4px}header button{padding:8px 5px;font-size:12px}header strong{font-size:14px;line-height:1.25}header #status{display:none}}
 </style><div id="gate"><div class="notice"><svg width="132" height="100"><use href="#tree"/></svg><h1>Gia phả họ Trần</h1><p id="gateText">Mở đường link riêng do người thân gửi để xem và cập nhật gia phả. Bạn không cần đăng nhập.</p><button class="primary" id="tryDemo">Xem cây mẫu</button><button hidden id="retryOpen">Thử lại</button></div></div>
 <div id="warning" hidden><div class="notice"><p id="warningText"></p><button id="retrySave">Thử lưu lại</button><button id="backupNow">Xuất JSON</button><button id="reloadNow">Tải bản chung</button></div></div>
-<header><button hidden id="shareFamily">Chia sẻ</button><svg width="49" height="46"><use href="#tree"/></svg><strong>Gia phả họ Trần</strong><span id="status" class="end"></span><button id="demo" style="margin-left:auto">Xem mẫu</button><button id="undo" hidden>Hoàn tác</button></header>
-<main id="board">
+<style>
+:root{--wine:#341410;--gold:#f4d18a;--rail:274px;--bar:76px;--foot:48px}
+body{background:#220e0b;color:#48251b;overflow:hidden;font-family:"Segoe UI",system-ui,sans-serif}
+header,footer{background:linear-gradient(#421d15,#28100d);color:var(--gold);height:var(--bar);padding:0 20px;gap:12px;border:0;border-bottom:1px solid #ad7642}
+header strong,#directory h2{font:600 24px "Times New Roman",serif}
+header svg{filter:none;width:44px;height:44px;background:#fff0bd;border-radius:50%;border:2px solid #ca934d;padding:3px}
+header button,nav button,footer button{border:1px solid #b8834d80;background:#371710;color:#ffe4ab;border-radius:8px;padding:9px 13px;font-size:14px}
+header button:hover,footer button:hover,nav button:hover{background:#6c3220}
+header #shareFamily{background:linear-gradient(#ffe5a6,#d8a353);color:#4a1b0a;order:5}
+#directory{position:fixed;top:calc(var(--bar) + 12px);left:12px;width:calc(var(--rail) - 22px);bottom:calc(var(--foot) + 12px);background:linear-gradient(135deg,#fff6dc,#efd094);border:4px double #a16c37;outline:1px solid #edc783;padding:18px 13px 8px;display:flex;flex-direction:column;z-index:6;box-shadow:0 6px 24px #13080580;border-radius:4px}
+#directory h2{font-size:22px;text-align:center;color:#763421;margin:0 0 12px}
+#directory h2:before,#directory h2:after{content:' ◆ ';font-size:12px;color:#a6783d;vertical-align:middle}
+#lookup{background:#fffaf0b0;border-color:#b88e59;font-size:15px;padding:10px;margin:0 0 10px}
+#roster{overflow:auto;scrollbar-width:thin;scrollbar-color:#ab804b transparent}
+#roster button{width:100%;display:flex;align-items:center;gap:9px;text-align:left;border:0;border-bottom:1px solid #96642940;background:none;padding:11px 4px;border-radius:0;font-size:15px;overflow-wrap:anywhere}
+#roster button:hover,#roster .picked{background:#ac6c2620}
+#roster em{font:normal 12px "Segoe UI",sans-serif;color:#78542e;display:block;margin-top:2px}
+#roster i{font:600 16px Georgia;flex:none;display:grid;place-items:center;background:#175346;color:#fff1bf;border-radius:50%;width:32px;height:32px}
+#roster i.gone{background:#8c3023}
+#roster h3{font-size:11px;text-transform:uppercase;letter-spacing:2px;color:#8d5127;margin:12px 2px 0}
+#board{position:fixed;inset:var(--bar) 0 var(--foot) var(--rail);height:auto;background:radial-gradient(ellipse at 48% 27%,#50251c,#2b120f 65%,#200d0b);scrollbar-width:thin;scrollbar-color:#915934 #2a110d;overscroll-behavior:contain}
+#board:before{content:'';position:fixed;pointer-events:none;inset:var(--bar) 0 var(--foot) var(--rail);background-image:radial-gradient(circle,#fac97718 1px,transparent 1px);background-size:23px 23px}
+body.closed{--rail:0px}body.closed #directory{display:none}
+#lines{pointer-events:none}
+article,article.f{border:1.5px solid #d7b26c;background:linear-gradient(145deg,#20685b,#103e37);color:#fff3cb;border-radius:9px;box-shadow:0 5px 14px #12070080,inset 0 0 0 4px #132f262e,inset 0 0 0 5px #f6d99042;padding:14px 12px}
+article.gone{background:linear-gradient(155deg,#9d3929,#52180f);border:3px double #f3c677;padding:12.5px 10.5px}
+article:hover,article.picked{outline:2px solid #ffde90;outline-offset:3px;box-shadow:0 0 25px #f4ce6d42}
+article.origin{outline:4px solid #ffb633}article.target{outline:4px solid #67ffd6}
+article small{color:#fae8c1;font-size:13px;line-height:18px}
+article b{font:700 17px/22px "Times New Roman",serif;margin:4px 0}
+article .pic{height:39px;width:39px;background-color:#f0d095;border:2px solid #f6d792;color:#591d13;font-size:17px}
+article .bio,article .join{color:#fff0c5;background:#0003;padding:4px 9px;border:1px solid #ffdf8a59;font-size:13px;border-radius:6px;margin-top:7px}
+article .join{background:#ffe6a8;color:#552216;font-weight:700}
+article .plus{background:#3b1c14;color:#ffda85;border:1px solid #d2a15f;line-height:24px;width:26px;height:26px}
+article .top{left:93px;top:-14px}article .bottom{left:93px;bottom:-14px}article .right{right:-14px;top:48px}
+#stage .generation{position:absolute;color:#edc979;font:600 14px Georgia;text-align:center;width:62px;border-block:1px solid #ce9c5266;padding:8px 0}
+footer{position:fixed;bottom:0;width:100%;height:var(--foot);border-top:1px solid #885e37;gap:8px;padding:0 14px;flex-wrap:nowrap}
+footer button{font-size:12px;padding:6px 9px}#stats,#note{font-size:13px}#stats{color:#ffedc8}#note{color:#e9d2af}
+nav{right:14px;bottom:calc(var(--foot) + 10px);background:#200e0cec;border:1px solid #966e41;padding:4px;border-radius:10px;z-index:4}nav button{padding:6px 10px;border:0}nav #more,nav #minus{font-size:20px}
+#linkBar{top:calc(var(--bar) + 4px)}
+#gate,.notice,#welcome,dialog{background:#fff6de}
+#gate{background:radial-gradient(ellipse at top,#61271e,#250e0a)}
+.notice,#welcome,dialog{border:5px double #c19957}
+p,small{color:#72503a}button.primary{background:#792d21;border-color:#66201a}
+#legend{font-size:12px;color:#ffdfaa;display:flex;gap:14px}#legend span:before{content:'●';color:#62c9aa;margin-right:4px}#legend span+span:before{color:#ef8264}
+@media(max-width:1000px){#legend{display:none}}
+@media(max-width:790px){:root{--rail:0px;--bar:64px;--foot:66px}
+#directory{width:min(282px,90vw);left:7px;top:68px;bottom:68px;box-shadow:0 0 0 100vw #12070033}
+header{gap:5px;padding:0 6px}header svg{display:none}header strong{font-size:17px;line-height:1.05}
+header button{font-size:12px;padding:8px 6px}#status{display:none}
+footer{flex-wrap:wrap;gap:5px;justify-content:center;padding:3px}#note{width:100%;text-align:center;margin:0}#stats{font-size:12px}
+nav{right:7px;bottom:calc(var(--foot) + 4px)}#linkBar{padding:6px;gap:4px}}
+</style><header><button id="showList">Danh sách</button><button hidden id="shareFamily">Chia sẻ</button><svg width="49" height="46"><use href="#tree"/></svg><strong>Gia phả họ Trần</strong><span id="status" class="end"></span><button id="demo" style="margin-left:auto">Xem mẫu</button><button id="undo" hidden>Hoàn tác</button></header>
+<section id="directory"><h2>Danh sách họ tộc</h2><input type="search" id="lookup" aria-label="Tìm người trong họ" placeholder="Tìm người trong họ…"><div id="roster"></div></section><main id="board">
 <form id="welcome"><svg width="148" height="108"><use href="#tree"/></svg><div id="tag">HỌ TRẦN</div><h1>Tạo người gốc</h1><p>Nhập tên người đầu tiên để bắt đầu cây gia phả. Cả gia đình có thể cùng cập nhật qua link riêng.</p><label>Họ và tên<input id="first" required pattern=".*\S.*" placeholder="Ví dụ: Trần Văn An" maxlength="100"></label><label>Giới tính<select id="gender"><option>Nam</option><option>Nữ</option></select></label><button class="primary wide">Tạo cây gia phả</button></form>
 <div id="stage" hidden></div></main>
 <style>
@@ -31,8 +83,8 @@ article.origin{outline:3px solid #bc8146}
 #candidates{width:auto;max-width:100%;margin:0;flex:1;min-width:150px}
 </style>
 <div hidden id="linkBar"><b id="linkText"></b><select id="candidates" aria-label="Chọn người để nối"></select><button id="cancelLink">Hủy</button></div>
-<nav id="zoom" hidden><button id="minus">−</button><button id="home" title="Về người gốc">100%</button><button id="more">+</button></nav>
-<footer><button id="exportData">Xuất JSON</button><button id="importData">Nhập JSON</button><input type="file" id="jsonFile" accept=".json" hidden><span id="stats">0 thành viên</span><span id="hint">Dấu + phía trên thêm bố mẹ, bên phải thêm vợ chồng, phía dưới thêm con</span><span id="note" class="end">Cây gia đình</span></footer>
+<nav id="zoom" hidden><button id="fitTree">Vừa khung</button><button id="minus">−</button><button id="home" title="Về người gốc">100%</button><button id="more">+</button></nav>
+<footer><button id="exportData">Xuất JSON</button><button id="importData">Nhập JSON</button><input type="file" id="jsonFile" accept=".json" hidden><span id="stats">0 thành viên</span><div id="legend"><span>Còn sống</span><span>Đã khuất</span></div><span id="hint">Dấu + phía trên thêm bố mẹ, bên phải thêm vợ chồng, phía dưới thêm con</span><span id="note" class="end">Cây gia đình</span></footer>
 <dialog id="box"><form id="details"><button type="button" style="float:right" onclick="box.close()">✕</button><h1 id="heading"></h1>
 <label>Họ và tên<input required id="person" maxlength="100" pattern=".*\S.*"></label>
 <div class="row"><label>Năm sinh<input type="number" min="1" max="9999" id="birth"></label><label>Năm mất<input type="number" min="1" max="9999" id="death" placeholder="Tùy chọn"></label></div>
@@ -94,7 +146,19 @@ async function save(){
    $('warningText').textContent='Người khác đã lưu trước bạn. Hãy xuất bản của bạn để giữ thay đổi rồi tải lại cây chung.'
    $('retrySave').hidden=true;$('warning').hidden=false
   }else{
-   rev=result.rev;pending=false;$('warning').hidden=true;notifyUser('Đã lưu trên máy chủ · Bản '+rev)
+   rev=result.rev;pending=false;$('warning').hidden=true
+   notifyUser('Đã lưu trên máy chủ · Bản '+rev)
+   try{
+    const saved=await rpc(-1)
+    validateTree(saved.people)
+    if(saved.rev!==rev){
+     historyStack=[]
+     if(profile.open)profile.close()
+    }
+    data=saved.people;rev=saved.rev
+    draw(data[focusId]?focusId:0)
+    notifyUser((saved.rev===result.rev?'Đã lưu trên máy chủ':'Đã đồng bộ')+' · Bản '+rev)
+   }catch{notifyUser('Đã lưu · Chưa tải lại được cây')}
   }
  }catch{
   notifyUser('Chưa lưu lên máy chủ')
@@ -133,6 +197,7 @@ function validateTree(a){
  if(!Array.isArray(a)||a.length>5000)throw Error()
  a.forEach((p,i)=>{
  if(!p||typeof p.n!=='string'||!p.n.trim()||!Number.isInteger(p.l)||!['Nam','Nữ'].includes(p.s)||Object.values(p).some(v=>v!=null&&!['string','number'].includes(typeof v))||(p.photo&&!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.photo)))throw Error()
+ if(p.co!=null&&(!Number.isInteger(p.co)||a[p.co]?.k!=='pair'||a[p.co].l!==p.l-1||a[a[p.co].a]?.k!=='up'||a[a[p.co].a].a!==i))throw Error()
  if(i===0){if(p.l!==0||p.k||p.a!=null)throw Error();return}
  if(!['pair','child','up'].includes(p.k)||!Number.isInteger(p.a)||p.a<0||p.a>=i||p.l!==a[p.a].l+({up:-1,child:1,pair:0})[p.k]||p.o!=null&&(p.k!=='child'||!Number.isInteger(p.o)||p.o<0||p.o>=a.length||!((a[p.o]?.k==='pair'&&a[p.o].a===p.a)||(a[p.a].k==='pair'&&a[p.a].a===p.o))))throw Error()
  })
@@ -162,11 +227,13 @@ profile.oncancel=e=>{e.preventDefault();closeProfile()}
 function showPerson(i,focus=false){
  if(!closeProfile())return
  current=i;let p=data[i];profile.showModal()
+ $('profileLink').hidden=!choices.get(i)?.size
+ $('profileLink').onclick=()=>{if(closeProfile())beginLink(i)}
  fullName.textContent=p.n;facts.textContent=[p.s,p.b&&'Sinh năm '+p.b,p.d&&'Mất năm '+p.d,!positions[i]&&'Ngoài nhánh hiển thị'].filter(Boolean).join(' · ')
  picture(portrait,p);removePhoto.hidden=!p.photo;story.value=p.bio||''
  family.replaceChildren()
  data.forEach((q,j)=>{
- let label=q.a===i?q.r:q.o===i?'Con':p.a===j?(p.k==='pair'?'Vợ/chồng':p.k==='up'?'Con':'Bố/mẹ'):p.o===j?'Bố/mẹ':''
+ let label=q.co===i?'Con':p.co===j?(q.s==='Nữ'?'Mẹ':'Bố'):q.a===i?q.r:q.o===i?'Con':p.a===j?(p.k==='pair'?'Vợ/chồng':p.k==='up'?'Con':'Bố/mẹ'):p.o===j?'Bố/mẹ':''
  if(!label)return
  let b=document.createElement('button');b.textContent=label+' · '+q.n;b.onclick=()=>showPerson(j);family.append(b)
  })
@@ -216,9 +283,10 @@ rel.value=edit?p.r:pair&&p.s==='Nữ'?'Chồng':rel.options[0].value
 rel.onchange=()=>sex.value=/^(Mẹ|Vợ)/.test(rel.value)?'Nữ':'Nam'
 rel.onchange();if(edit)sex.value=p.s
 marriage.hidden=type!=='pair';wed.value=edit?p.w||'':2000
-otherLabel.hidden=type!=='child'
-other.replaceChildren(new Option('Chưa xác định',''),...(type==='child'?partners(edit?p.a:i):[]).map(j=>new Option(data[j].n+' · '+(data[j].b||'#'+(j+1)),j)))
-other.value=edit?p.o??'':''
+const above=edit&&type!=='child'?data.findIndex(q=>q.k==='up'&&q.a===i):-1
+otherLabel.hidden=type!=='child'&&(above<0||!partners(above).length)
+other.replaceChildren(new Option('Chưa xác định',''),...(type==='child'?partners(edit?p.a:i):above>=0?partners(above):[]).map(j=>new Option(data[j].n+' · '+(data[j].b||'#'+(j+1)),j)))
+other.value=edit?(type==='child'?p.o:p.co)??'':''
 submitBtn.textContent=edit?'Lưu thay đổi':'Thêm thành viên';box.showModal();person.focus()
 }
 details.onsubmit=e=>{
@@ -226,8 +294,47 @@ e.preventDefault();if(death.value&&+death.value<+birth.value)return alert('Năm 
 if(!person.value.trim())return
 let next=data.slice(),edit=kind==='edit',j=edit?idx:data.length
 next[j]={...(edit?data[idx]:{a:idx,k:kind,l:data[idx].l+({up:-1,child:1,pair:0})[kind]}),n:person.value.trim(),s:sex.value,b:birth.value,d:death.value,r:rel.value,w:marriage.hidden?'':wed.value,o:other.value===''?null:+other.value}
+if(edit&&data[idx].k!=='child'){
+ next[j].co=next[j].o;next[j].o=null
+}
 box.close();commit(next,j)
 }
+let autoFit=true,chosen=null
+const mobile=()=>window.innerWidth<=790
+document.body.classList.toggle('closed',mobile())
+function fold(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replaceAll('đ','d')}
+function listPeople(){
+ const list=$('roster'),q=fold($('lookup').value.trim())
+ list.replaceChildren()
+ let last=null
+ const sorted=data.map((p,i)=>i).filter(i=>positions[i]).sort((i,j)=>data[i].l-data[j].l||positions[i][0]-positions[j][0])
+ for(const i of sorted){
+  const p=data[i]
+  if(!fold(p.n).includes(q))continue
+  if(last!==p.l){
+   last=p.l
+   let h=document.createElement('h3');h.textContent='Đời '+(last-data[sorted[0]].l+1);list.append(h)
+  }
+  const btn=document.createElement('button'),badge=document.createElement('i'),name=document.createElement('span'),years=document.createElement('em')
+  badge.textContent=p.n.trim().split(/\s+/).at(-1)[0]
+  badge.textContent=badge.textContent.toUpperCase();if(p.d)badge.className='gone'
+  name.textContent=p.n;years.textContent=[p.b,p.d].filter(Boolean).join(' – ')||(i?p.r:'Người gốc')
+  name.append(years);btn.append(badge,name);list.append(btn)
+  if(i===chosen)btn.className='picked'
+  btn.onclick=()=>{
+   if(mobile())document.body.classList.add('closed')
+   if(source!==null){finishLink(i);return}
+   chosen=i;autoFit=false;scale=Math.max(1,scale);draw(i)
+  }
+ }
+ if(!list.children.length)list.textContent=data.length?'Không tìm thấy thành viên.':'Chưa có thành viên.'
+}
+$('lookup').oninput=listPeople
+$('showList').onclick=()=>{document.body.classList.toggle('closed');if(source===null)draw(focusId);if(!document.body.classList.contains('closed'))$('lookup').focus()}
+$('fitTree').onclick=()=>{chosen=null;autoFit=true;draw(focusId)}
+board.addEventListener('click',()=>{if(mobile())document.body.classList.add('closed')})
+let resizeTimer
+window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(!box.open&&!profile.open&&source===null)draw(focusId)},120)})
 function centerOn(i){focusId=i;let [x,y]=positions[i];board.scrollTo((x+107)*scale-board.clientWidth/2,(y+62)*scale-board.clientHeight/2)}
 function familyLayout(a,visible){
  // A household occupies a contiguous run, regardless of insertion order.
@@ -273,6 +380,10 @@ function familyLayout(a,visible){
     let node=build(next),pin=node.offsets.get(down?e.child:e.parent)
     items.push({node,pin,target:offsets.get(down?e.parent:e.child),close:!down})
    }
+   if(down&&items.length>1&&g.ids.length===2&&items.every(t=>t.target===items[0].target)){
+    const shared=g.edges.filter(e=>e.u===g).every(e=>e.other!=null||a[e.child].co!=null)
+    if(shared)for(const t of items)t.target=131
+   }
    items.sort((a,b)=>a.target-b.target)
    let end=-Infinity
    for(let t of items){
@@ -293,12 +404,38 @@ function familyLayout(a,visible){
   for(let [id,offset] of n.offsets)x.set(id,base+offset)
   for(let t of n.sub)place(t.node,base+t.dx)
  }
- let tree=build(byId.get(0))
+ // Start at the highest ancestor so siblings share one packing pass.
+ let topId=0
+ while(up.has(topId))topId=up.get(topId)[0]
+ let tree=build(byId.get(topId))
  place(tree,0)
- return {x,edges,up,groups,lo:tree.lo,hi:tree.hi}
+ // Multiple ancestral lines may reach the same generation independently.
+ const rows=new Map()
+ for(const g of groups.values()){
+  const level=a[g.ids[0]].l
+  if(!rows.has(level))rows.set(level,[])
+  rows.get(level).push(g)
+ }
+ const shifts=new Map()
+ for(const level of [...rows.keys()].sort((a,b)=>a-b)){
+  const row=rows.get(level)
+  for(const g of row){
+   const incoming=g.edges.find(e=>e.v===g)
+   g.start=x.get(g.ids[0])+(shifts.get(incoming?.u)||0)
+  }
+  row.sort((g,h)=>g.start-h.start)
+  let end=-Infinity
+  for(const g of row){
+   const start=Math.max(end,g.start)
+   shifts.set(g,start-x.get(g.ids[0]))
+   g.ids.forEach((i,j)=>x.set(i,start+j*262))
+   end=start+g.ids.length*262
+  }
+ }
+ return {x,edges,up,groups,lo:Math.min(...x.values())-107,hi:Math.max(...x.values())+107}
 }
 function drawLinks(layout){
- function path(d,color='#548776'){
+ function path(d,color='#e2bb77'){
   lines.insertAdjacentHTML('beforeend','<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linejoin="round"/>')
  }
  const cx=i=>positions[i][0]+107,top=i=>positions[i][1]
@@ -306,25 +443,27 @@ function drawLinks(layout){
   const ids=g.ids
   for(let j=1;j<ids.length;j++){
    let l=cx(ids[j-1]),r=cx(ids[j]),y=top(ids[j])+62
-   path('M'+(l+107)+' '+y+'H'+(r-107),'#bb814d')
+   path('M'+(l+107)+' '+y+'H'+(r-107),'#f0ce84')
   }
  }
  const buses=new Map()
  for(const {parent,child,other} of layout.edges){
   let parents=layout.up.get(child)||[parent]
+  if(data[child].co!=null)parents=[...parents,data[child].co]
   if(other!=null)parents=[parent,other]
   const key=parents.slice().sort((a,b)=>a-b).join(',')
   if(!buses.has(key))buses.set(key,{parents,kids:new Set()})
   buses.get(key).kids.add(child)
  }
  for(const {parents,kids} of buses.values()){
-  const y=top(parents[0]),joint=y+163,h=y+196
+  const y=top(parents[0]),joint=y+149,h=y+(parents.length===1?160:183)
   const xs=parents.map(cx),mid=(Math.min(...xs)+Math.max(...xs))/2
-  if(xs.length>1){
+  const couple=xs.length===2&&Math.abs(xs[0]-xs[1])===262&&partners(parents[0]).includes(parents[1])
+  if(xs.length>1&&!couple){
    for(let x of xs)path('M'+x+' '+(y+124)+'V'+joint)
    path('M'+Math.min(...xs)+' '+joint+'H'+Math.max(...xs))
   }
-  path('M'+mid+' '+(xs.length>1?joint:y+124)+'V'+h)
+  path('M'+mid+' '+(couple?y+62:xs.length>1?joint:y+124)+'V'+h)
   let targets=[mid,...Array.from(kids,cx)]
   path('M'+Math.min(...targets)+' '+h+'H'+Math.max(...targets))
   for(let i of kids)path('M'+cx(i)+' '+h+'V'+top(i))
@@ -352,7 +491,7 @@ function finishLink(j){
  let parent=child===j?i:j
  if(!confirm('Nối '+data[child].n+' với '+data[parent].n+' là '+(data[parent].s==='Nữ'?'mẹ':'bố')+'?'))return
  const next=data.slice()
- next[child]={...data[child],o:parent}
+ next[child]={...data[child],[data[child].k==='child'?'o':'co']:parent}
  stopLink();commit(next,child)
 }
 candidates.onchange=()=>{if(candidates.value!=='')finishLink(+candidates.value);candidates.value=''}
@@ -367,31 +506,42 @@ importData.disabled=sample;exportData.disabled=!data.length&&!pending
 let levels=[...new Set(data.filter((p,i)=>visible.has(i)).map(p=>p.l))].sort((a,b)=>a-b)
 stats.textContent=visible.size+'/'+data.length+' người · '+levels.length+' thế hệ'
 undo.hidden=!historyStack.length;welcome.hidden=!!data.length;stage.hidden=zoom.hidden=!data.length
-if(!data.length)return
-const layout=familyLayout(data,visible),pad=board.clientWidth/scale/2
-let width=layout.hi-layout.lo+2*pad,height=levels.length*262+board.clientHeight/scale
+if(!data.length){focusId=0;listPeople();stage.replaceChildren();first.value='';return}
+const layout=familyLayout(data,visible)
+const span=layout.hi-layout.lo,depth=(levels.length-1)*218+124
+if(autoFit)scale=Math.max(mobile() ? .5 : .65,Math.min(1,(board.clientWidth-26)/(span+92),(board.clientHeight-64)/(depth+46)))
+const pad=board.clientWidth/scale/2+85
+let width=span+2*pad,height=depth+board.clientHeight/scale
 stage.style.cssText='width:'+width+'px;height:'+height+'px;zoom:'+scale
 stage.innerHTML='<svg id="lines" width="'+width+'" height="'+height+'"></svg>'
 choices=new Map()
 for(const [i,x] of layout.x){
- positions[i]=[pad+x-layout.lo-107,board.clientHeight/scale/2+levels.indexOf(data[i].l)*262]
+ positions[i]=[pad+x-layout.lo-107,board.clientHeight/scale/2+levels.indexOf(data[i].l)*218]
  choices.set(i,new Map())
 }
 for(const i of visible){
  let p=data[i]
- if(p.k==='child'&&p.o==null&&!layout.up.has(i))for(let j of partners(p.a))if(visible.has(j)){
+ const known=layout.up.get(i)||[]
+ const firstParent=p.k==='child'?p.a:known[0]
+ if(firstParent!=null&&p.o==null&&p.co==null&&known.length+(p.k==='child'?1:0)===1)
+ for(let j of partners(firstParent))if(visible.has(j)){
   choices.get(i).set(j,i);choices.get(j).set(i,i)
  }
 }
+levels.forEach((level,j)=>{
+ let label=document.createElement('div');label.className='generation';label.textContent='Đời '+(j+1)
+ label.style.left=(pad-85)+'px';label.style.top=(board.clientHeight/scale/2+j*218+42)+'px';stage.append(label)
+})
+listPeople()
 drawLinks(layout)
 data.forEach((p,i)=>{
 if(!visible.has(i))return
 let [x,y]=positions[i],el=document.createElement('article')
-el.style.cssText='left:'+x+'px;top:'+y+'px';if(p.s==='Nữ')el.className='f'
+el.style.cssText='left:'+x+'px;top:'+y+'px';if(p.d)el.classList.add('gone');if(chosen===i)el.classList.add('picked')
 let info=i?p.r+' của '+data[p.a].n+(p.o!=null?' & '+data[p.o].n:'')+(p.w?' · '+p.w:''):'Người gốc'
 el.innerHTML='<small></small><b></b><small></small>';el.children[0].textContent=p.s+(p.b?' · '+p.b:'')+(p.d?' – '+p.d:'');el.children[1].textContent=p.n;el.lastChild.textContent=info;el.lastChild.style.cssText='display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';el.title=p.n+' — '+info;el.onclick=()=>showPerson(i)
 let pic=document.createElement('button'),bio=document.createElement('button')
-pic.className='pic';picture(pic,p);pic.onclick=e=>{e.stopPropagation();showPerson(i);photoFile.click()}
+pic.className='pic';picture(pic,p);if(!p.photo)pic.textContent=p.n.trim().split(/\s+/).at(-1)[0].toUpperCase();pic.onclick=e=>{e.stopPropagation();showPerson(i);photoFile.click()}
 bio.className='bio';bio.textContent=p.bio?'Xem tiểu sử':'+ Tiểu sử';bio.onclick=e=>{e.stopPropagation();showPerson(i,true)}
 el.prepend(pic);el.append(bio)
 el.dataset.person=i
@@ -405,19 +555,27 @@ el.addEventListener('click',e=>{if(source!=null){e.stopImmediatePropagation();fi
 for(let [k,c,t] of [['up','top','Thêm bố mẹ'],['pair','right','Thêm vợ hoặc chồng'],['child','bottom','Thêm con']]){
 let btn=document.createElement('button');btn.className='plus '+c;btn.title=t;btn.setAttribute('aria-label',t);btn.textContent='+';btn.onclick=e=>{e.stopPropagation();openForm(i,k)};el.append(btn)}
 stage.append(el)})
-home.textContent=Math.round(scale*100)+'%';centerOn(visible.has(id)?id:visible.has(data[id]?.a)?data[id].a:0)
+home.textContent=Math.round(scale*100)+'%'
+const anchor=visible.has(id)?id:visible.has(data[id]?.a)?data[id].a:0
+if(autoFit){
+ focusId=anchor
+ const left=span*scale+92*scale<=board.clientWidth?(pad+span/2-38)*scale-board.clientWidth/2:(positions[anchor][0]+107)*scale-board.clientWidth/2
+ const top=depth*scale+64<=board.clientHeight?depth*scale/2+23:(positions[anchor][1]+62)*scale-board.clientHeight/2
+ board.scrollTo(left,top)
+}else centerOn(anchor)
 if(!visible.has(id)&&data[id])showPerson(id)
 }
 undo.onclick=()=>{data=historyStack.pop();save();draw()}
 let backup
 demo.onclick=()=>{
 if(pending)return
+$('lookup').value=''
 if(!sample){backup=[data,historyStack];data=[{n:'Trần Văn An',s:'Nam',l:0,b:1974},{n:'Trần Văn Minh',s:'Nam',l:-1,k:'up',a:0,r:'Bố ruột',b:1945},{n:'Nguyễn Thị Lan',s:'Nữ',l:-1,k:'up',a:0,r:'Mẹ ruột',b:1949},{n:'Lê Thu Hà',s:'Nữ',l:0,k:'pair',a:0,r:'Vợ',w:1998,b:1976},{n:'Phạm Ngọc Mai',s:'Nữ',l:0,k:'pair',a:0,r:'Vợ',w:2010,b:1982},{n:'Trần Minh Anh',s:'Nữ',l:1,k:'child',a:0,o:3,r:'Con',b:2001},{n:'Trần Gia Bảo',s:'Nam',l:1,k:'child',a:0,o:4,r:'Con',b:2012},{n:'Bố của Hà',s:'Nam',k:'up',a:3,l:-1,r:'Bố ruột',b:1948}];historyStack=[]}
 else [data,historyStack]=backup
-sample=!sample;demo.textContent=sample?'Thoát mẫu':'Xem mẫu';$('note').textContent=sample?'Bản mẫu · Không lưu':'Cây gia đình';scale=sample?Math.min(.9,board.clientWidth/970,board.clientHeight/730):1;draw(sample?3:0);$('gate').hidden=sample||rev>=0;$('shareFamily').hidden=sample||rev<0}
-minus.onclick=()=>{scale=Math.max(.2,scale-.1);draw(focusId)}
-more.onclick=()=>{scale=Math.min(2,scale+.1);draw(focusId)}
-home.onclick=()=>{scale=1;draw()}
+chosen=null;autoFit=true;sample=!sample;demo.textContent=sample?'Thoát mẫu':'Xem mẫu';$('note').textContent=sample?'Bản mẫu · Không lưu':'Cây gia đình';scale=sample?Math.min(.9,board.clientWidth/970,board.clientHeight/730):1;draw(sample?3:0);$('gate').hidden=sample||rev>=0;$('shareFamily').hidden=sample||rev<0}
+minus.onclick=()=>{autoFit=false;scale=Math.max(.2,scale-.1);draw(focusId)}
+more.onclick=()=>{autoFit=false;scale=Math.min(2,scale+.1);draw(focusId)}
+home.onclick=()=>{autoFit=false;scale=1;draw()}
 board.onmousedown=e=>{if(e.target.closest('article,form'))return;let x=e.clientX,y=e.clientY,a=board.scrollLeft,b=board.scrollTop;window.onmousemove=m=>board.scrollTo(a+x-m.clientX,b+y-m.clientY);window.onmouseup=()=>window.onmousemove=null}
 draw();boot()
 </script></html>
