@@ -9,7 +9,29 @@
 body,strong,h1,textarea{font-family:"Segoe UI",system-ui,sans-serif}body{background:#f4f6ef}header{background:#103f35;color:white;padding:0 3%}header svg{filter:brightness(0) invert(1)}header button{color:#154939;padding:9px}strong{font-size:21px}h1{line-height:1.35}#welcome,dialog,article{background:white;box-shadow:0 8px 26px #153f3214}article{text-align:left;padding:14px 12px}article b{font-size:15px;margin:4px 0;line-height:22px}article:hover{box-shadow:0 5px 22px #174c382b}article small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pic{float:left;width:44px;height:44px;border-radius:50%;background:#e0f1e9 center/cover;color:#175340;margin-right:8px;padding:0}.bio{color:#21604f;border:0;background:#edf6f1;font-size:12px;padding:4px 10px;margin-top:5px}#profile{margin:0 0 0 auto;height:100dvh;max-height:100dvh;width:min(390px,100%);max-width:100%;border-radius:18px 0 0 18px;padding:24px;overflow:auto;overflow-wrap:anywhere}#profile .pic{width:76px;height:76px;float:none}#profile button{margin:3px;padding:9px}textarea{width:100%;font-size:16px;padding:12px;border:1px solid #ccdcd4;border-radius:10px;margin-top:8px}#family button{display:block;text-align:left;width:100%}#hint{display:none}footer{gap:6px;padding:0 2%}footer button{padding:7px;font-size:12px}#stats,#note{font-size:12px}
 @media(max-width:660px){header svg{display:none}strong{font-size:16px}header button{font-size:11px;padding:7px}footer{height:84px;flex-wrap:wrap;align-content:center}main{height:calc(100dvh - 152px)}nav{bottom:94px}#note{width:100%;text-align:center}#stats{font-size:11px}}
 </style>
-<dialog id="profile"><button style="float:right" id="dismiss">Đóng ×</button><button class="pic" id="portrait">+ Ảnh</button><input hidden type="file" id="photoFile" accept="image/*"><button id="removePhoto">Xóa ảnh</button><h2 id="fullName"></h2><p id="facts"></p><button id="modify">Sửa thông tin</button><button id="profileLink" hidden>Nối người thân</button><label>Tiểu sử<textarea id="story" rows="6" placeholder="Quê quán, nghề nghiệp, kỷ niệm…"></textarea></label><button class="primary" id="keep">Lưu tiểu sử</button><h3>Người thân</h3><div id="family"></div></dialog><style>
+<dialog id="profile"><button style="float:right" id="dismiss">Đóng ×</button><button class="pic" id="portrait">+ Ảnh</button><input hidden type="file" id="photoFile" accept="image/*"><button id="removePhoto">Xóa ảnh</button><h2 id="fullName"></h2><p id="facts"></p><button id="modify">Sửa thông tin</button><button id="profileLink" hidden>Nối người thân</button><label>Tiểu sử<textarea id="story" rows="6" placeholder="Quê quán, nghề nghiệp, kỷ niệm…"></textarea></label><section id="album">
+<h3>Ảnh kỷ niệm<span id="photoCount"></span></h3>
+<button id="addPhotos">＋ Thêm ảnh</button><input hidden multiple type="file" id="albumFiles" accept="image/*">
+<p>Ảnh được nén khi lưu. Ai có liên kết gia đình đều xem được ảnh và ghi chú.</p>
+<div id="memories"></div>
+</section>
+<p id="albumStatus" role="status"></p>
+<div class="profileSave"><button class="primary" id="keep">Lưu tiểu sử</button></div><h3>Người thân</h3><div id="family"></div></dialog>
+<dialog id="viewer"><button id="closeViewer">Đóng ×</button><img id="largePhoto" alt="Ảnh kỷ niệm"><p id="caption"></p></dialog><style>
+#viewer{width:fit-content;max-width:95vw;padding:14px;background:#fff7e6}
+#viewer img{display:block;max-width:86vw;max-height:72dvh;margin:10px auto}
+#caption{white-space:pre-wrap;overflow-wrap:anywhere;max-width:min(80vw,640px)}
+#album h3{margin:18px 0 6px}
+#album p,#albumStatus{font-size:14px;line-height:1.45;margin:6px 0}
+.memory{margin:12px 0;background:#fffaf0;border:1px solid #e0c89b;border-radius:12px;padding:9px}
+#profile .preview{display:block;border:none;width:100%;padding:0;margin:0;background:#392119;cursor:zoom-in;overflow:hidden}
+.preview img{display:block;width:100%;height:auto;max-height:220px;object-fit:contain}
+.memory textarea{width:100%;resize:vertical;font-size:16px}
+#profile .memory button:last-child{color:#852f21;font-size:14px;padding:6px}
+.profileSave{position:sticky;bottom:-24px;padding:8px 0;background:#fff6e5;z-index:1}
+#profile #keep{width:100%;margin:0}
+article b .partner{font-size:14px;font-weight:500;color:#ffe2a8}
+
 #gate,#warning{position:fixed;inset:0;background:#f4f6ef;display:grid;place-items:center;z-index:20}
 #warning{background:#183b3370}
 .notice{padding:30px;width:min(92vw,460px);background:white;box-shadow:0 12px 38px #2344;border-radius:22px;text-align:center}
@@ -183,7 +205,13 @@ async function save(){
   notifyUser('Chưa lưu lên máy chủ')
   $('warningText').textContent='Chưa lưu được. Giữ trang mở và thử lại hoặc xuất JSON để sao lưu.'
   $('warning').hidden=false
- }finally{lockUI(false)}
+ }finally{
+  lockUI(false)
+  if(profile.open){
+   $('albumStatus').textContent=pending?'Chưa lưu. Đóng hồ sơ để xem cách thử lại hoặc sao lưu.':'Đã lưu tiểu sử trên máy chủ.'
+   if(conflict)profile.close()
+  }
+ }
 }
 function commit(next,id){
  if(busy||conflict||(!sample&&rev<0))return
@@ -202,7 +230,7 @@ function boot(){
   try{await navigator.clipboard.writeText(location.href);notifyUser('Đã sao chép link gia đình')}
   catch{prompt('Sao chép link gia đình',location.href)}
  }
- window.addEventListener('beforeunload',e=>{if(pending){e.preventDefault();e.returnValue=''}})
+ window.addEventListener('beforeunload',e=>{if(pending||profileDirty()){e.preventDefault();e.returnValue=''}})
  window.addEventListener('hashchange',()=>location.reload())
  $('tryDemo').onclick=()=>{$('gate').hidden=true;demo.click()}
  if(!server.url||!server.key){$('gateText').textContent='Chưa kết nối máy chủ. Bạn có thể thử bản mẫu.';return}
@@ -220,6 +248,7 @@ function validateTree(a){
   if(p[k+'Day']==null&&p[k+'Month']==null){p[k+'Day']=1;p[k+'Month']=1;p[k+'Temp']=1}
   if(!validDate(+p[k],+p[k+'Month'],+p[k+'Day']))throw Error()
  }
+ if(p.album)readAlbum(p)
  if(p.co!=null&&(!Number.isInteger(p.co)||a[p.co]?.k!=='pair'||a[p.co].l!==p.l-1||a[a[p.co].a]?.k!=='up'||a[a[p.co].a].a!==i))throw Error()
  if(i===0){if(p.l!==0||p.k||p.a!=null)throw Error();return}
  if(!['pair','child','up'].includes(p.k)||!Number.isInteger(p.a)||p.a<0||p.a>=i||p.l!==a[p.a].l+({up:-1,child:1,pair:0})[p.k]||p.o!=null&&(p.k!=='child'||!Number.isInteger(p.o)||p.o<0||p.o>=a.length||!((a[p.o]?.k==='pair'&&a[p.o].a===p.a)||(a[p.a].k==='pair'&&a[p.a].a===p.o))))throw Error()
@@ -237,13 +266,95 @@ function branch(a){
  return visible
 }
 let current=-1
+let albumDraft=[],albumDirty=false,processingPhotos=false
+function readAlbum(p){
+ if(p.album==null||p.album==='')return []
+ const entries=JSON.parse(p.album)
+ if(!Array.isArray(entries)||entries.some(x=>!x||typeof x.note!=='string'||typeof x.src!=='string'||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x.src)))throw Error('album')
+ return entries
+}
+function profileDirty(){
+ return profile.open&&(processingPhotos||albumDirty||story.value!==(data[current].bio||''))
+}
+function renderAlbum(){
+ const list=$('memories')
+ list.replaceChildren()
+ $('photoCount').textContent=albumDraft.length?' · '+albumDraft.length:''
+ albumDraft.forEach((item,i)=>{
+  const card=document.createElement('div'),preview=document.createElement('button'),img=new Image(),note=document.createElement('textarea'),remove=document.createElement('button')
+  card.className='memory'
+  preview.className='preview'
+  preview.setAttribute('aria-label','Xem ảnh '+(i+1))
+  img.src=item.src;img.alt='Ảnh '+(i+1);img.loading='lazy';preview.append(img)
+  preview.onclick=()=>{
+   $('largePhoto').src=item.src;$('caption').textContent=item.note
+   $('viewer').showModal()
+  }
+  note.rows=2;note.placeholder='Ghi chú ảnh · Ai, ở đâu, khi nào…'
+  note.setAttribute('aria-label','Ghi chú ảnh '+(i+1));note.value=item.note
+  note.oninput=()=>{item.note=note.value;albumDirty=true;$('albumStatus').textContent='Chưa lưu ghi chú.'}
+  remove.textContent='Gỡ ảnh';remove.setAttribute('aria-label','Gỡ ảnh '+(i+1))
+  remove.onclick=()=>{
+   if(!confirm('Gỡ ảnh này cùng ghi chú khỏi tiểu sử?'))return
+   albumDraft.splice(i,1);albumDirty=true;renderAlbum();$('albumStatus').textContent='Bấm Lưu tiểu sử để xác nhận gỡ ảnh.'
+  }
+  card.append(preview,note,remove);list.append(card)
+ })
+}
+$('closeViewer').onclick=()=>$('viewer').close()
+$('addPhotos').onclick=()=>$('albumFiles').click()
+async function compressMemory(file){
+ const image=await createImageBitmap(file)
+ try{
+  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
+  for(const edge of [1280,960,720,540]){
+   const ratio=Math.min(1,edge/Math.max(image.width,image.height))
+   canvas.width=Math.max(1,Math.round(image.width*ratio));canvas.height=Math.max(1,Math.round(image.height*ratio))
+   ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height)
+   ctx.drawImage(image,0,0,canvas.width,canvas.height)
+   const src=canvas.toDataURL('image/jpeg',edge>720 ? .81 : .72)
+   if(src.startsWith('data:image/jpeg;base64,')&&src.length<=220000)return src
+  }
+  throw Error()
+ }finally{image.close()}
+}
+function fitsTree(next){
+ // Reserve room for PostgreSQL jsonb separator spaces and subsequent edits.
+ return new Blob([JSON.stringify(next)]).size+next.reduce((sum,p)=>sum+2*Object.keys(p).length+2,0)<12000000
+}
+$('albumFiles').onchange=async e=>{
+ const files=Array.from(e.target.files);e.target.value=''
+ if(!files.length||processingPhotos)return
+ processingPhotos=true
+ const start=albumDraft.length,status=$('albumStatus')
+ profile.inert=true
+ let failed=0,full=false
+ try{
+  for(const [i,file] of files.entries()){
+   status.textContent='Đang xử lý ảnh '+(i+1)+' / '+files.length+'…'
+   try{
+    const src=await compressMemory(file)
+    albumDraft.push({src,note:''})
+    const next=data.slice();next[current]={...data[current],album:JSON.stringify(albumDraft),bio:story.value}
+    if(!fitsTree(next)){albumDraft.pop();full=true;break}
+    albumDirty=true
+   }catch{failed++}
+  }
+ }finally{
+  processingPhotos=false;profile.inert=false;renderAlbum()
+  status.textContent=[full?'Cây gần đầy. Đã dừng thêm ảnh.':'',failed?'Không đọc được '+failed+' ảnh. Hãy thử JPG hoặc PNG.':'',albumDraft.length>start?'Thêm ghi chú rồi bấm Lưu tiểu sử.':''].filter(Boolean).join(' ')
+  const field=$('memories').children[start]?.querySelector('textarea')
+  field?.scrollIntoView({block:'center'})
+ }
+}
 function picture(btn,p){
  btn.style.backgroundImage=p.photo?'url("'+p.photo+'")':'none'
  btn.textContent=p.photo?'':'+ Ảnh'
  btn.title='Chọn ảnh chân dung'
 }
 function closeProfile(){
- if(profile.open&&story.value!==(data[current].bio||'')&&!confirm('Bỏ phần tiểu sử chưa lưu?'))return false
+ if(processingPhotos||busy)return false
+ if(profileDirty()&&!confirm('Bỏ tiểu sử, ảnh và ghi chú chưa lưu?'))return false
  profile.close();return true
 }
 profile.oncancel=e=>{e.preventDefault();closeProfile()}
@@ -254,6 +365,7 @@ function showPerson(i,focus=false){
  $('profileLink').onclick=()=>{if(closeProfile())beginLink(i)}
  fullName.textContent=p.n;facts.textContent=[p.s,p.b&&'Sinh '+dateLabel(p,'b'),p.d&&'Mất '+dateLabel(p,'d'),!positions[i]&&'Ngoài nhánh hiển thị'].filter(Boolean).join(' · ')
  picture(portrait,p);removePhoto.hidden=!p.photo;story.value=p.bio||''
+ albumDraft=readAlbum(p);albumDirty=false;renderAlbum();$('albumStatus').textContent='';profile.scrollTop=0
  family.replaceChildren()
  data.forEach((q,j)=>{
  let label=q.co===i?'Con':p.co===j?(q.s==='Nữ'?'Mẹ':'Bố'):q.a===i?q.r:q.o===i?(q.r||'Con'):p.a===j?(p.k==='pair'?'Vợ/chồng':p.k==='up'?'Con':p.r==='Con nuôi'?'Bố/mẹ nuôi':'Bố/mẹ'):p.o===j?(p.r==='Con nuôi'?'Bố/mẹ nuôi':'Bố/mẹ'):''
@@ -265,7 +377,18 @@ function showPerson(i,focus=false){
 dismiss.onclick=closeProfile
 modify.onclick=()=>{if(closeProfile())openForm(current,'edit')}
 function updatePerson(fields){
- let next=data.slice();next[current]={...data[current],bio:story.value,...fields};profile.close();commit(next,current);if(!profile.open)showPerson(current)
+ if(processingPhotos||busy||conflict)return
+ let next=data.slice();next[current]={...data[current],bio:story.value,...fields}
+ if(albumDraft.length)next[current].album=JSON.stringify(albumDraft)
+ else delete next[current].album
+ if(albumDraft.length&&!fitsTree(next)&&(!data[current].album||next[current].album.length>data[current].album.length)){
+  alert('Cây gần đầy. Hãy gỡ bớt ảnh trước khi lưu.');return
+ }
+ albumDirty=false
+ commit(next,current)
+ picture(portrait,next[current]);removePhoto.hidden=!next[current].photo
+ $('albumStatus').textContent=sample?'Đã cập nhật bản mẫu.':pending?'Đang lưu…':'Đã lưu.'
+
 }
 keep.onclick=()=>updatePerson({})
 removePhoto.onclick=()=>updatePerson({photo:''})
@@ -606,10 +729,13 @@ if(!visible.has(i))return
 let [x,y]=positions[i],el=document.createElement('article')
 el.style.cssText='left:'+x+'px;top:'+y+'px';if(p.d)el.classList.add('gone');if(chosen===i)el.classList.add('picked')
 let info=p.k==='child'&&p.r==='Con nuôi'?'(Con nuôi)':''
-el.innerHTML='<small></small><b></b>';el.children[0].textContent=p.s+(p.b?' · '+p.b:'')+(p.d?' – '+p.d:'');el.children[1].textContent=p.n;if(info){let tag=document.createElement('span');tag.className='adopt';tag.textContent=info;el.append(tag)}el.title=p.n+(info?' '+info:'');el.onclick=()=>showPerson(i)
+el.innerHTML='<small></small><b></b>';el.children[0].textContent=p.s+(p.b?' · '+p.b:'')+(p.d?' – '+p.d:'');el.children[1].textContent=p.n;
+const spouse=p.k==='pair'?(p.r==='Chồng'||p.r!=='Vợ'&&p.s==='Nam'?' (chồng)':' (vợ)'):''
+if(spouse){const role=document.createElement('span');role.className='partner';role.textContent=spouse;el.children[1].append(role)}
+if(info){let tag=document.createElement('span');tag.className='adopt';tag.textContent=info;el.append(tag)}el.title=p.n+spouse+(info?' '+info:'');el.onclick=()=>showPerson(i)
 let pic=document.createElement('button'),bio=document.createElement('button')
 pic.className='pic';picture(pic,p);if(!p.photo)pic.textContent=p.n.trim().split(/\s+/).at(-1)[0].toUpperCase();pic.onclick=e=>{e.stopPropagation();showPerson(i);photoFile.click()}
-bio.className='bio';bio.textContent=p.bio?'Xem tiểu sử':'+ Tiểu sử';bio.onclick=e=>{e.stopPropagation();showPerson(i,true)}
+bio.className='bio';bio.textContent=p.bio||p.album?'Xem tiểu sử':'+ Tiểu sử';bio.onclick=e=>{e.stopPropagation();showPerson(i,true)}
 el.prepend(pic);el.append(bio)
 el.dataset.person=i
 if(choices.get(i).size){
