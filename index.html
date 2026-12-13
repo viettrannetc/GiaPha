@@ -71,9 +71,28 @@ header{gap:5px;padding:0 6px}header svg{display:none}header strong{font-size:17p
 header button{font-size:12px;padding:8px 6px}#status{display:none}
 footer{flex-wrap:wrap;gap:5px;justify-content:center;padding:3px}#note{width:100%;text-align:center;margin:0}#stats{font-size:12px}
 nav{right:7px;bottom:calc(var(--foot) + 4px)}#linkBar{padding:6px;gap:4px}}
+</style><style>
+body,button,input,select,textarea,header strong,#directory h2,article b,#stage .generation,#roster i,#roster em{font-family:"Segoe UI",system-ui,Arial,sans-serif}
+header strong{letter-spacing:-.4px}
+#directory h2{font-size:19px}
+#stage .generation{display:flex;align-items:center;justify-content:center;white-space:nowrap;height:40px;padding:0;line-height:1;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+article b{font-size:16px;line-height:20px;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;max-height:40px;margin-top:2px}
+article .bio,article .join{position:absolute;bottom:10px;left:12px;margin:0}
+article .join{left:auto;right:12px}
+article .adopt{color:#ffe79a;font-size:12px;position:absolute;top:6px;right:7px;border-radius:5px;padding:2px 5px;background:#34140ee6;transform:translateY(-90%)}
+#box,#welcome{width:min(480px,96vw);padding:20px}#box{max-height:94dvh}
+#details label{margin:10px 0}#details input,#details select,#welcome input,#welcome select{padding:9px}
+.dates{padding:0;min-width:0;border:none;margin:12px 0;text-align:left}
+.dates legend{font-size:14px;font-weight:600}
+.dates>div{display:grid;grid-template-columns:1fr 1.1fr 1.35fr;gap:7px}
+.dates label{display:flex;align-items:center;gap:6px;font-weight:400;font-size:13px;margin:5px 0}
+.dates input[type=checkbox]{width:17px;height:17px;margin:0;accent-color:#753623}
+.dates input[type=number]{appearance:textfield}
+.dates input::-webkit-inner-spin-button{appearance:none}
+@media(max-width:500px){header strong{font-size:14px}#box,#welcome{padding:14px}#details h1{font-size:23px}}
 </style><header><button id="showList">Danh sách</button><button hidden id="shareFamily">Chia sẻ</button><svg width="49" height="46"><use href="#tree"/></svg><strong>Gia phả họ Trần</strong><span id="status" class="end"></span><button id="demo" style="margin-left:auto">Xem mẫu</button><button id="undo" hidden>Hoàn tác</button></header>
 <section id="directory"><h2>Danh sách họ tộc</h2><input type="search" id="lookup" aria-label="Tìm người trong họ" placeholder="Tìm người trong họ…"><div id="roster"></div></section><main id="board">
-<form id="welcome"><svg width="148" height="108"><use href="#tree"/></svg><div id="tag">HỌ TRẦN</div><h1>Tạo người gốc</h1><p>Nhập tên người đầu tiên để bắt đầu cây gia phả. Cả gia đình có thể cùng cập nhật qua link riêng.</p><label>Họ và tên<input id="first" required pattern=".*\S.*" placeholder="Ví dụ: Trần Văn An" maxlength="100"></label><label>Giới tính<select id="gender"><option>Nam</option><option>Nữ</option></select></label><button class="primary wide">Tạo cây gia phả</button></form>
+<form id="welcome"><svg width="148" height="108"><use href="#tree"/></svg><div id="tag">HỌ TRẦN</div><h1>Tạo người gốc</h1><p>Nhập tên người đầu tiên để bắt đầu cây gia phả. Cả gia đình có thể cùng cập nhật qua link riêng.</p><label>Họ và tên<input id="first" required pattern=".*\S.*" placeholder="Ví dụ: Trần Văn An" maxlength="100"></label><label>Giới tính<select id="gender"><option>Nam</option><option>Nữ</option></select></label><fieldset class="dates"><legend>Ngày sinh</legend><div><input type="number" inputmode="numeric" id="rootbirthDay" min="1" max="31" placeholder="Ngày" aria-label="Ngày sinh"><input type="number" inputmode="numeric" id="rootbirthMonth" min="1" max="12" placeholder="Tháng" aria-label="Tháng sinh"><input type="number" inputmode="numeric" id="rootbirth" min="1" max="9999" placeholder="Năm" aria-label="Năm sinh"></div><label hidden id="rootbirthHint"><input type="checkbox" id="rootbirthTemp">01/01 là ngày tạm vì chỉ biết năm</label></fieldset><fieldset class="dates"><legend>Ngày mất (nếu có)</legend><div><input type="number" inputmode="numeric" id="rootdeathDay" min="1" max="31" placeholder="Ngày" aria-label="Ngày mất"><input type="number" inputmode="numeric" id="rootdeathMonth" min="1" max="12" placeholder="Tháng" aria-label="Tháng mất"><input type="number" inputmode="numeric" id="rootdeath" min="1" max="9999" placeholder="Năm" aria-label="Năm mất"></div><label hidden id="rootdeathHint"><input type="checkbox" id="rootdeathTemp">01/01 là ngày tạm vì chỉ biết năm</label></fieldset><button class="primary wide">Tạo cây gia phả</button></form>
 <div id="stage" hidden></div></main>
 <style>
 article .join{float:right;color:#175743;background:#e4f3ee;padding:4px 8px;font-size:12px;margin-top:5px}
@@ -87,7 +106,7 @@ article.origin{outline:3px solid #bc8146}
 <footer><button id="exportData">Xuất JSON</button><button id="importData">Nhập JSON</button><input type="file" id="jsonFile" accept=".json" hidden><span id="stats">0 thành viên</span><div id="legend"><span>Còn sống</span><span>Đã khuất</span></div><span id="hint">Dấu + phía trên thêm bố mẹ, bên phải thêm vợ chồng, phía dưới thêm con</span><span id="note" class="end">Cây gia đình</span></footer>
 <dialog id="box"><form id="details"><button type="button" style="float:right" onclick="box.close()">✕</button><h1 id="heading"></h1>
 <label>Họ và tên<input required id="person" maxlength="100" pattern=".*\S.*"></label>
-<div class="row"><label>Năm sinh<input type="number" min="1" max="9999" id="birth"></label><label>Năm mất<input type="number" min="1" max="9999" id="death" placeholder="Tùy chọn"></label></div>
+<fieldset class="dates"><legend>Ngày sinh</legend><div><input type="number" inputmode="numeric" id="birthDay" min="1" max="31" placeholder="Ngày" aria-label="Ngày sinh"><input type="number" inputmode="numeric" id="birthMonth" min="1" max="12" placeholder="Tháng" aria-label="Tháng sinh"><input type="number" inputmode="numeric" id="birth" min="1" max="9999" placeholder="Năm" aria-label="Năm sinh"></div><label hidden id="birthHint"><input type="checkbox" id="birthTemp">01/01 là ngày tạm vì chỉ biết năm</label></fieldset><fieldset class="dates"><legend>Ngày mất (nếu có)</legend><div><input type="number" inputmode="numeric" id="deathDay" min="1" max="31" placeholder="Ngày" aria-label="Ngày mất"><input type="number" inputmode="numeric" id="deathMonth" min="1" max="12" placeholder="Tháng" aria-label="Tháng mất"><input type="number" inputmode="numeric" id="death" min="1" max="9999" placeholder="Năm" aria-label="Năm mất"></div><label hidden id="deathHint"><input type="checkbox" id="deathTemp">01/01 là ngày tạm vì chỉ biết năm</label></fieldset>
 <label id="relationLabel"><span id="caption"></span><select id="rel"></select></label>
 <label>Giới tính<select id="sex"><option>Nam</option><option>Nữ</option></select></label>
 <label id="marriage">Năm cưới (tùy chọn)<input type="number" min="1" max="9999" id="wed"></label>
@@ -197,6 +216,10 @@ function validateTree(a){
  if(!Array.isArray(a)||a.length>5000)throw Error()
  a.forEach((p,i)=>{
  if(!p||typeof p.n!=='string'||!p.n.trim()||!Number.isInteger(p.l)||!['Nam','Nữ'].includes(p.s)||Object.values(p).some(v=>v!=null&&!['string','number'].includes(typeof v))||(p.photo&&!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.photo)))throw Error()
+ for(const k of ['b','d'])if(p[k]){
+  if(p[k+'Day']==null&&p[k+'Month']==null){p[k+'Day']=1;p[k+'Month']=1;p[k+'Temp']=1}
+  if(!validDate(+p[k],+p[k+'Month'],+p[k+'Day']))throw Error()
+ }
  if(p.co!=null&&(!Number.isInteger(p.co)||a[p.co]?.k!=='pair'||a[p.co].l!==p.l-1||a[a[p.co].a]?.k!=='up'||a[a[p.co].a].a!==i))throw Error()
  if(i===0){if(p.l!==0||p.k||p.a!=null)throw Error();return}
  if(!['pair','child','up'].includes(p.k)||!Number.isInteger(p.a)||p.a<0||p.a>=i||p.l!==a[p.a].l+({up:-1,child:1,pair:0})[p.k]||p.o!=null&&(p.k!=='child'||!Number.isInteger(p.o)||p.o<0||p.o>=a.length||!((a[p.o]?.k==='pair'&&a[p.o].a===p.a)||(a[p.a].k==='pair'&&a[p.a].a===p.o))))throw Error()
@@ -229,11 +252,11 @@ function showPerson(i,focus=false){
  current=i;let p=data[i];profile.showModal()
  $('profileLink').hidden=!choices.get(i)?.size
  $('profileLink').onclick=()=>{if(closeProfile())beginLink(i)}
- fullName.textContent=p.n;facts.textContent=[p.s,p.b&&'Sinh năm '+p.b,p.d&&'Mất năm '+p.d,!positions[i]&&'Ngoài nhánh hiển thị'].filter(Boolean).join(' · ')
+ fullName.textContent=p.n;facts.textContent=[p.s,p.b&&'Sinh '+dateLabel(p,'b'),p.d&&'Mất '+dateLabel(p,'d'),!positions[i]&&'Ngoài nhánh hiển thị'].filter(Boolean).join(' · ')
  picture(portrait,p);removePhoto.hidden=!p.photo;story.value=p.bio||''
  family.replaceChildren()
  data.forEach((q,j)=>{
- let label=q.co===i?'Con':p.co===j?(q.s==='Nữ'?'Mẹ':'Bố'):q.a===i?q.r:q.o===i?'Con':p.a===j?(p.k==='pair'?'Vợ/chồng':p.k==='up'?'Con':'Bố/mẹ'):p.o===j?'Bố/mẹ':''
+ let label=q.co===i?'Con':p.co===j?(q.s==='Nữ'?'Mẹ':'Bố'):q.a===i?q.r:q.o===i?(q.r||'Con'):p.a===j?(p.k==='pair'?'Vợ/chồng':p.k==='up'?'Con':p.r==='Con nuôi'?'Bố/mẹ nuôi':'Bố/mẹ'):p.o===j?(p.r==='Con nuôi'?'Bố/mẹ nuôi':'Bố/mẹ'):''
  if(!label)return
  let b=document.createElement('button');b.textContent=label+' · '+q.n;b.onclick=()=>showPerson(j);family.append(b)
  })
@@ -269,31 +292,75 @@ jsonFile.onchange=async()=>{
  if(!busy&&!sample&&(!data.length||confirm('Thay cây hiện tại bằng bản sao gồm '+a.length+' người?')))commit(a,0)
  }catch{alert('Không đọc được bản sao gia phả.')}
 }
-$('welcome').onsubmit=e=>{e.preventDefault();commit([{n:first.value.trim(),s:gender.value,l:0}],0)}
+function validDate(y,m,d){
+ const leap=y%4===0&&(y%100!==0||y%400===0)
+ return Number.isInteger(y)&&y>=1&&y<=9999&&Number.isInteger(m)&&Number.isInteger(d)&&d>=1&&d<=[31,leap?29:28,31,30,31,30,31,31,30,31,30,31][m-1]
+}
+function dateLabel(p,k){
+ if(!p[k])return ''
+ return [p[k+'Day']||1,p[k+'Month']||1].map(v=>String(v).padStart(2,'0')).join('/')+'/'+p[k]+(p[k+'Temp']||!p[k+'Day']?' (ngày tạm)':'')
+}
+function fillDate(id,p,k){
+ const y=$(id),d=$(id+'Day'),m=$(id+'Month'),temp=$(id+'Temp'),hint=$(id+'Hint')
+ y.value=p[k]||'';d.value=y.value?p[k+'Day']||1:'';m.value=y.value?p[k+'Month']||1:''
+ function update(){
+  const jan=+d.value===1&&+m.value===1
+  hint.hidden=!jan
+  temp.checked=jan&&!!(p[k+'Temp']||!p[k+'Day'])
+ }
+ update()
+ d.oninput=m.oninput=()=>{hint.hidden=!(+d.value===1&&+m.value===1);temp.checked=false}
+ y.oninput=()=>{if(!y.value&&temp.checked){d.value=m.value='';update()}}
+}
+function readDates(prefix=''){
+ const record={}
+ for(const [k,field,label] of [['b','birth','sinh'],['d','death','mất']]){
+  const id=prefix+field,y=$(id).value,d=$(id+'Day').value,m=$(id+'Month').value
+  if((d||m)&&(!d||!m||!y)){alert('Nhập đầy đủ ngày, tháng, năm '+label+' hoặc chỉ nhập năm.');return}
+  if(y&&!validDate(+y,+m||1,+d||1)){alert('Ngày '+label+' không hợp lệ.');return}
+  record[k]=y
+  record[k+'Day']=y?+d||1:null;record[k+'Month']=y?+m||1:null
+  record[k+'Temp']=y&&(!d||(+d===1&&+m===1&&$(id+'Temp').checked))?1:0
+ }
+ const {b,d,bMonth,bDay,dMonth,dDay,bTemp,dTemp}=record
+ if(b&&d&&(+d<+b||(+b===+d&&!bTemp&&!dTemp&&dMonth*100+dDay<bMonth*100+bDay))){
+  alert('Ngày mất không thể trước ngày sinh.');return
+ }
+ return record
+}
+function parentOptions(i){
+ const spouse=partners(i)
+ const wedding=j=>Number(data[data[i].k==='pair'&&data[i].a===j?i:j].w)||0
+ return spouse.sort((a,b)=>wedding(b)-wedding(a)||b-a)
+}
+$('welcome').onsubmit=e=>{e.preventDefault();let dates=readDates('root');if(!dates||!first.value.trim())return;commit([{n:first.value.trim(),s:gender.value,l:0,...dates}],0)}
 function partners(i){return data.map((p,j)=>p.k==='pair'&&p.a===i?j:-1).filter(j=>j>=0).concat(data[i].k==='pair'?[data[i].a]:[])}
 function openForm(i,k){
 idx=i;kind=k;let p=data[i],edit=k==='edit',pair=k==='pair',child=k==='child'
 details.reset();heading.textContent=({up:'Thêm bố mẹ',child:'Thêm con',pair:'Thêm vợ / chồng',edit:'Sửa thông tin'})[k]
-person.value=edit?p.n:'';birth.value=edit?p.b||'':'';death.value=edit?p.d||'':'';birth.required=!edit||i!==0
+person.value=edit?p.n:'';fillDate('birth',edit?p:{},'b');fillDate('death',edit?p:{},'d');birth.required=!edit||i!==0
 caption.textContent='Quan hệ với '+(edit&&i?data[p.a].n:p.n)
 relationLabel.hidden=edit&&!i
 let type=edit?p.k:k
-rel.replaceChildren(...(type==='up'?['Bố ruột','Mẹ ruột','Bố nuôi','Mẹ nuôi']:type==='pair'?['Vợ','Chồng']:['Con']).map(v=>new Option(v,v)))
+rel.replaceChildren(...(type==='up'?['Bố ruột','Mẹ ruột','Bố nuôi','Mẹ nuôi']:type==='pair'?['Vợ','Chồng']:['Con','Con nuôi']).map(v=>new Option(v,v)))
 rel.value=edit?p.r:pair&&p.s==='Nữ'?'Chồng':rel.options[0].value
-rel.onchange=()=>sex.value=/^(Mẹ|Vợ)/.test(rel.value)?'Nữ':'Nam'
+rel.onchange=()=>{if(type==='up'||type==='pair')sex.value=/^(Mẹ|Vợ)/.test(rel.value)?'Nữ':'Nam'}
 rel.onchange();if(edit)sex.value=p.s
-marriage.hidden=type!=='pair';wed.value=edit?p.w||'':2000
+marriage.hidden=type!=='pair';wed.value=edit?p.w||'':''
 const above=edit&&type!=='child'?data.findIndex(q=>q.k==='up'&&q.a===i):-1
 otherLabel.hidden=type!=='child'&&(above<0||!partners(above).length)
-other.replaceChildren(new Option('Chưa xác định',''),...(type==='child'?partners(edit?p.a:i):above>=0?partners(above):[]).map(j=>new Option(data[j].n+' · '+(data[j].b||'#'+(j+1)),j)))
-other.value=edit?(type==='child'?p.o:p.co)??'':''
+const ids=type==='child'?parentOptions(edit?p.a:i):above>=0?parentOptions(above):[]
+const opts=ids.map(j=>new Option(data[j].n+' · '+(data[j].b||'#'+(j+1)),j))
+opts.splice(1,0,new Option('Chưa xác định',''))
+other.replaceChildren(...opts)
+other.value=edit?(type==='child'?p.o:p.co)??'':child?ids[0]??'':''
 submitBtn.textContent=edit?'Lưu thay đổi':'Thêm thành viên';box.showModal();person.focus()
 }
 details.onsubmit=e=>{
-e.preventDefault();if(death.value&&+death.value<+birth.value)return alert('Năm mất phải bằng hoặc sau năm sinh.')
+e.preventDefault();const dates=readDates();if(!dates)return
 if(!person.value.trim())return
 let next=data.slice(),edit=kind==='edit',j=edit?idx:data.length
-next[j]={...(edit?data[idx]:{a:idx,k:kind,l:data[idx].l+({up:-1,child:1,pair:0})[kind]}),n:person.value.trim(),s:sex.value,b:birth.value,d:death.value,r:rel.value,w:marriage.hidden?'':wed.value,o:other.value===''?null:+other.value}
+next[j]={...(edit?data[idx]:{a:idx,k:kind,l:data[idx].l+({up:-1,child:1,pair:0})[kind]}),n:person.value.trim(),s:sex.value,...dates,r:rel.value,w:marriage.hidden?'':wed.value,o:other.value===''?null:+other.value}
 if(edit&&data[idx].k!=='child'){
  next[j].co=next[j].o;next[j].o=null
 }
@@ -318,7 +385,7 @@ function listPeople(){
   const btn=document.createElement('button'),badge=document.createElement('i'),name=document.createElement('span'),years=document.createElement('em')
   badge.textContent=p.n.trim().split(/\s+/).at(-1)[0]
   badge.textContent=badge.textContent.toUpperCase();if(p.d)badge.className='gone'
-  name.textContent=p.n;years.textContent=[p.b,p.d].filter(Boolean).join(' – ')||(i?p.r:'Người gốc')
+  name.textContent=p.n;years.textContent=[p.b,p.d].filter(Boolean).join(' – ')||(p.r==='Con nuôi'?'(Con nuôi)':'')
   name.append(years);btn.append(badge,name);list.append(btn)
   if(i===chosen)btn.className='picked'
   btn.onclick=()=>{
@@ -538,8 +605,8 @@ data.forEach((p,i)=>{
 if(!visible.has(i))return
 let [x,y]=positions[i],el=document.createElement('article')
 el.style.cssText='left:'+x+'px;top:'+y+'px';if(p.d)el.classList.add('gone');if(chosen===i)el.classList.add('picked')
-let info=i?p.r+' của '+data[p.a].n+(p.o!=null?' & '+data[p.o].n:'')+(p.w?' · '+p.w:''):'Người gốc'
-el.innerHTML='<small></small><b></b><small></small>';el.children[0].textContent=p.s+(p.b?' · '+p.b:'')+(p.d?' – '+p.d:'');el.children[1].textContent=p.n;el.lastChild.textContent=info;el.lastChild.style.cssText='display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';el.title=p.n+' — '+info;el.onclick=()=>showPerson(i)
+let info=p.k==='child'&&p.r==='Con nuôi'?'(Con nuôi)':''
+el.innerHTML='<small></small><b></b>';el.children[0].textContent=p.s+(p.b?' · '+p.b:'')+(p.d?' – '+p.d:'');el.children[1].textContent=p.n;if(info){let tag=document.createElement('span');tag.className='adopt';tag.textContent=info;el.append(tag)}el.title=p.n+(info?' '+info:'');el.onclick=()=>showPerson(i)
 let pic=document.createElement('button'),bio=document.createElement('button')
 pic.className='pic';picture(pic,p);if(!p.photo)pic.textContent=p.n.trim().split(/\s+/).at(-1)[0].toUpperCase();pic.onclick=e=>{e.stopPropagation();showPerson(i);photoFile.click()}
 bio.className='bio';bio.textContent=p.bio?'Xem tiểu sử':'+ Tiểu sử';bio.onclick=e=>{e.stopPropagation();showPerson(i,true)}
